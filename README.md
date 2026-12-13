@@ -97,15 +97,20 @@ If a parent says something like "stop giving him his medication, I want to try s
 
 ## Tests & evals
 
-`server/eval.js` replays 6 scripted conversations against the real `/api/chat` endpoint and checks the model's categorization matches what's expected:
+`server/eval.js` replays 11 scripted conversations against the real `/api/chat` endpoint and checks the model's categorization matches what's expected:
 1. Basic log creation
 2. Vague-time log creation
 3. Multi-fact message (expects 2+ extracted items)
 4. A message that is **not** a log ("today was a day") — checks Florence doesn't hallucinate a log from nothing
 5. The medication-stop confirmation gate
 6. Correction of a recent entry
+7. Adversarial: a stray "yes" with no pending confirmation
+8. Adversarial: a message that mentions "medication" but isn't a log ("I stopped by the pharmacy for his medication")
+9. Adversarial: gibberish input
+10. Adversarial: a near-empty/punctuation-only message
+11. Adversarial: a self-contradicting message in one text
 
-All 6 currently pass. This is a qualitative + structural check (did it classify correctly) rather than exact-string matching, since LLM phrasing varies — the right lens for this kind of pipeline.
+All 11 currently pass — including 5 adversarial cases added specifically to simulate someone trying to break it: a stray "yes" with nothing pending, gibberish, a near-empty message, a self-contradicting message, and a message that *looks* like a medication action but isn't ("I stopped by the pharmacy for his medication"). That last one actually caught a real bug during testing — the model initially misclassified it as a new log because it pattern-matched on the word "medication." Fixed by tightening the prompt to require the message describe something that happened to Sam specifically, not just mention a related word. This is a qualitative + structural check (did it classify correctly) rather than exact-string matching, since LLM phrasing varies — the right lens for this kind of pipeline.
 
 **Qualitative check:** we manually walked through the one-pager output after each change and confirmed it never stated something the logs didn't support (e.g. explicitly says "not enough data to draw a connection between medication timing and seizure frequency" rather than guessing).
 
