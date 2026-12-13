@@ -1,0 +1,148 @@
+import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
+
+interface Message {
+  sender: 'dana' | 'florence';
+  text: string;
+}
+
+function App() {
+  const [messages, setMessages] = useState<Message[]>([
+    { sender: 'florence', text: "Hi, I'm Florence. Tell me how today went, or ask me anything." }
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading) return;
+    const userText = input;
+    setMessages(prev => [...prev, { sender: 'dana', text: userText }]);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const res = await axios.post('http://localhost:5000/api/chat', { message: userText });
+      setMessages(prev => [...prev, { sender: 'florence', text: res.data.reply || "Got it." }]);
+    } catch (err) {
+      setMessages(prev => [...prev, { sender: 'florence', text: "Sorry, something went wrong. Try again?" }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchOnePager = async () => {
+    setMessages(prev => [...prev, { sender: 'dana', text: 'Can you make me a one-pager for the doctor?' }]);
+    setLoading(true);
+    try {
+      const res = await axios.get('http://localhost:5000/api/onepager');
+      setMessages(prev => [...prev, { sender: 'florence', text: res.data.onepager }]);
+    } catch (err) {
+      setMessages(prev => [...prev, { sender: 'florence', text: "Couldn't generate the one-pager right now." }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkReminders = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get('http://localhost:5000/api/reminders/due');
+      const fired = res.data.fired || [];
+      if (fired.length === 0) {
+        setMessages(prev => [...prev, { sender: 'florence', text: "No reminders due right now." }]);
+      } else {
+        fired.forEach((r: any) => {
+          setMessages(prev => [...prev, { sender: 'florence', text: `⏰ Time for ${r.medName}'s dose.` }]);
+        });
+      }
+    } catch (err) {
+      setMessages(prev => [...prev, { sender: 'florence', text: "Couldn't check reminders right now." }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: 480, margin: '0 auto', height: '100vh', display: 'flex', flexDirection: 'column', background: '#000', color: '#fff', fontFamily: 'sans-serif' }}>
+      <header style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #222' }}>
+        <h1 style={{ fontSize: 17, fontWeight: 600, margin: 0 }}>Florence</h1>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={checkReminders}
+            aria-label="Check for due medication reminders"
+            style={{ background: 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minHeight: 44 }}
+          >
+            Reminders
+          </button>
+          <button
+            onClick={fetchOnePager}
+            aria-label="Generate one-pager summary for the doctor"
+            style={{ background: 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minHeight: 44 }}
+          >
+            One-pager
+          </button>
+        </div>
+      </header>
+
+      <main
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation with Florence"
+        style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        {messages.map((m, i) => (
+          <div
+            key={i}
+            role="article"
+            aria-label={m.sender === 'dana' ? `You said: ${m.text}` : `Florence said: ${m.text}`}
+            style={{
+              alignSelf: m.sender === 'dana' ? 'flex-end' : 'flex-start',
+              background: m.sender === 'dana' ? '#007aff' : '#262626',
+              color: '#fff',
+              padding: '10px 14px',
+              borderRadius: 18,
+              maxWidth: '75%',
+              fontSize: 16,
+              lineHeight: 1.4,
+              whiteSpace: 'pre-wrap'
+            }}
+          >
+            {m.text}
+          </div>
+        ))}
+        {loading && <div role="status" aria-live="polite" style={{ color: '#888', fontSize: 13 }}>Florence is typing...</div>}
+        <div ref={bottomRef} />
+      </main>
+
+      <form
+        onSubmit={e => { e.preventDefault(); sendMessage(); }}
+        style={{ display: 'flex', padding: 12, gap: 8, borderTop: '1px solid #222' }}
+      >
+        <label htmlFor="message-input" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>
+          Type a message to Florence
+        </label>
+        <input
+          id="message-input"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          placeholder="Message"
+          style={{ flex: 1, padding: '12px 14px', borderRadius: 20, border: 'none', background: '#1c1c1e', color: '#fff', fontSize: 16, minHeight: 44 }}
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          style={{ background: '#007aff', border: 'none', borderRadius: 20, padding: '0 18px', color: '#fff', cursor: 'pointer', minHeight: 44, minWidth: 44, fontSize: 16 }}
+        >
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default App;
