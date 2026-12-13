@@ -30,6 +30,7 @@ function App() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [largeText, setLargeText] = useState(false);
   const [historyLogs, setHistoryLogs] = useState<HistoryLog[]>([]);
   const [historyMeds, setHistoryMeds] = useState<HistoryMed[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -107,6 +108,14 @@ function App() {
     }
   };
 
+    const speak = (text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel(); // stop any currently playing speech first
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
+  };
+
   const fetchHistory = async () => {
     try {
       const res = await axios.get('http://localhost:5000/api/history');
@@ -143,6 +152,14 @@ function App() {
             style={{ background: 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minHeight: 44 }}
           >
             History
+          </button>
+          <button
+            onClick={() => setLargeText(prev => !prev)}
+            aria-label={largeText ? 'Switch to normal text size' : 'Switch to large text size'}
+            aria-pressed={largeText}
+            style={{ background: largeText ? '#007aff' : 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minHeight: 44 }}
+          >
+            A+
           </button>
         </div>
       </header>
@@ -202,13 +219,25 @@ function App() {
               color: '#fff',
               padding: '10px 14px',
               borderRadius: 18,
-              maxWidth: '75%',
-              fontSize: 16,
+              maxWidth: '85%',
+              fontSize: largeText ? 22 : 16,
               lineHeight: 1.4,
-              whiteSpace: 'pre-wrap'
+              whiteSpace: 'pre-wrap',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6
             }}
           >
-            {m.text}
+            <span>{m.text}</span>
+            {m.sender === 'florence' && (
+              <button
+                onClick={() => speak(m.text)}
+                aria-label="Read this message aloud"
+                style={{ alignSelf: 'flex-start', background: 'none', border: '1px solid #555', color: '#ccc', borderRadius: 10, padding: '4px 8px', fontSize: 12, cursor: 'pointer', minHeight: 32 }}
+              >
+                🔊 Read aloud
+              </button>
+            )}
           </div>
         ))}
         {loading && <div role="status" aria-live="polite" style={{ color: '#888', fontSize: 13 }}>Florence is typing...</div>}
@@ -227,7 +256,7 @@ function App() {
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder="Message"
-          style={{ flex: 1, padding: '12px 14px', borderRadius: 20, border: 'none', background: '#1c1c1e', color: '#fff', fontSize: 16, minHeight: 44 }}
+          style={{ flex: 1, padding: '12px 14px', borderRadius: 20, border: 'none', background: '#1c1c1e', color: '#fff', fontSize: largeText ? 20 : 16, minHeight: 44 }}
         />
         <button
           type="submit"

@@ -104,6 +104,14 @@ Florence doesn't just log passively — she watches the current data for pattern
 
 This was a deliberate design choice beyond the minimum build — a parent-facing assistant should notice things, not just store them. Every alert message states the computed number directly (e.g. "3 seizures in 48 hours"), never a vague "seems like a lot," so Dana can independently verify the claim against her own memory.
 
+### 8. Accessibility: large text + read-aloud
+The brief explicitly describes the target user as potentially disabled themselves ("assume voiceovers, maybe a large (or exceedingly small) amount of text and one hand"). Two small, zero-dependency additions address this directly:
+
+- **"A+" toggle** in the header scales chat bubbles and the message input to a larger font size, for a parent with low vision or a child near them who can't read small text.
+- **"🔊 Read aloud"** on every Florence message uses the browser's native `speechSynthesis` API to read the reply out loud — no API cost, no install, works offline. Useful one-handed at 11pm, or for a parent who can't look at the screen right then.
+
+Both are intentionally minimal rather than a full voice interface (that's a separate, harder interface track in the brief) — the goal here was to make the *texting* interface itself usable by the persona the brief describes, not to rebuild voice.
+
 ## Tests & evals
 
 `server/eval.js` replays 11 scripted conversations against the real `/api/chat` endpoint and checks the model's categorization matches what's expected:
