@@ -5,11 +5,34 @@ interface Message {
   sender: 'dana' | 'florence';
   text: string;
 }
+interface HistoryLog {
+  _id: string;
+  type: string;
+  notes: string;
+  rawText: string;
+  date: string;
+  correctedFrom: string | null;
+  supersededBy: string | null;
+}
+interface HistoryMed {
+  _id: string;
+  name: string;
+  dosage: string;
+  timesPerDay: number;
+  active: boolean;
+  changedFrom: string | null;
+}
 
 function App() {
-    const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<Message[]>([
     { sender: 'florence', text: "Hi, I'm Florence. Tell me how today went, or ask me anything." }
   ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyLogs, setHistoryLogs] = useState<HistoryLog[]>([]);
+  const [historyMeds, setHistoryMeds] = useState<HistoryMed[]>([]);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     axios.get('http://localhost:5000/api/checkin').then(res => {
@@ -18,9 +41,6 @@ function App() {
       }
     }).catch(() => {});
   }, []);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -75,9 +95,20 @@ function App() {
     }
   };
 
+  const fetchHistory = async () => {
+    try {
+      const res = await axios.get('http://localhost:5000/api/history');
+      setHistoryLogs(res.data.logs || []);
+      setHistoryMeds(res.data.meds || []);
+      setShowHistory(true);
+    } catch (err) {
+      setMessages(prev => [...prev, { sender: 'florence', text: "Couldn't load history right now." }]);
+    }
+  };
+
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', height: '100vh', display: 'flex', flexDirection: 'column', background: '#000', color: '#fff', fontFamily: 'sans-serif' }}>
-      <header style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #222' }}>
+      <header style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #222', flexWrap: 'wrap', gap: 8 }}>
         <h1 style={{ fontSize: 17, fontWeight: 600, margin: 0 }}>Florence</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
@@ -94,8 +125,53 @@ function App() {
           >
             One-pager
           </button>
+          <button
+            onClick={fetchHistory}
+            aria-label="View log and medication history"
+            style={{ background: 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', fontSize: 13, cursor: 'pointer', minHeight: 44 }}
+          >
+            History
+          </button>
         </div>
       </header>
+
+      {showHistory && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 10, overflowY: 'auto', padding: 20 }}>
+          <div style={{ maxWidth: 480, margin: '0 auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ fontSize: 18, margin: 0 }}>History</h2>
+              <button
+                onClick={() => setShowHistory(false)}
+                aria-label="Close history"
+                style={{ background: 'none', border: '1px solid #444', color: '#fff', borderRadius: 12, padding: '8px 12px', cursor: 'pointer', minHeight: 44 }}
+              >
+                Close
+              </button>
+            </div>
+
+            <h3 style={{ fontSize: 14, color: '#888', marginBottom: 8 }}>Medications</h3>
+            {historyMeds.length === 0 && <p style={{ color: '#666', fontSize: 14 }}>None yet.</p>}
+            {historyMeds.map(m => (
+              <div key={m._id} style={{ background: '#1c1c1e', borderRadius: 10, padding: 12, marginBottom: 8, fontSize: 14 }}>
+                <strong>{m.name}</strong> — {m.dosage}, {m.timesPerDay}x/day
+                {' '}{m.active ? <span style={{ color: '#4caf50' }}>(active)</span> : <span style={{ color: '#888' }}>(replaced)</span>}
+                {m.changedFrom && <div style={{ color: '#888', fontSize: 12, marginTop: 4 }}>Changed from a previous dose</div>}
+              </div>
+            ))}
+
+            <h3 style={{ fontSize: 14, color: '#888', margin: '16px 0 8px' }}>Daily Logs</h3>
+            {historyLogs.length === 0 && <p style={{ color: '#666', fontSize: 14 }}>None yet.</p>}
+            {historyLogs.map(l => (
+              <div key={l._id} style={{ background: '#1c1c1e', borderRadius: 10, padding: 12, marginBottom: 8, fontSize: 14, opacity: l.supersededBy ? 0.5 : 1 }}>
+                <div style={{ fontSize: 12, color: '#888' }}>{new Date(l.date).toDateString()} · {l.type}</div>
+                <div>{l.notes || l.rawText}</div>
+                {l.supersededBy && <div style={{ color: '#ff9800', fontSize: 12, marginTop: 4 }}>⚠ corrected — see newer entry</div>}
+                {l.correctedFrom && <div style={{ color: '#4caf50', fontSize: 12, marginTop: 4 }}>✓ this is a correction of an earlier entry</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <main
         role="log"
