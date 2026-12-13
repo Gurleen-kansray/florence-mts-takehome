@@ -61,6 +61,8 @@ IMPORTANT SAFETY RULE: If the parent says anything about STOPPING, CHANGING, or 
 
 IMPORTANT NEW_LOG RULE: Only use NEW_LOG when the message describes something that actually happened TO Sam or something Sam did (a seizure, how he slept, what he ate, his mood). A parent mentioning their own errands, unrelated chat, or a word like "medication"/"pharmacy" in passing (e.g. "I stopped by the pharmacy for his medication") is NOT a log of anything — use NONE instead, since no actual fact about Sam's condition or care was reported.
 
+IMPORTANT MOOD RULE: "mood" logs are specifically about SAM's mood/demeanor (e.g. "he was cranky all day", "he seemed happy at therapy"), never the PARENT's own emotional state. If the parent is venting about their own exhaustion, stress, or feelings ("today was awful, I can't do this anymore") with no mention of how Sam himself was doing, that is NOT a log — use NONE, and let replyToUser respond with empathy instead. Never write the parent's own emotional state into Sam's medical record.
+
 For vague times, estimate reasonably but note the imprecision in "notes".
 
 Respond ONLY with JSON, no markdown, no backticks:
