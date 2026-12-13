@@ -7,9 +7,17 @@ interface Message {
 }
 
 function App() {
-  const [messages, setMessages] = useState<Message[]>([
+    const [messages, setMessages] = useState<Message[]>([
     { sender: 'florence', text: "Hi, I'm Florence. Tell me how today went, or ask me anything." }
   ]);
+
+  useEffect(() => {
+    axios.get('http://localhost:5000/api/checkin').then(res => {
+      if (res.data.shouldPrompt) {
+        setMessages(prev => [...prev, { sender: 'florence', text: res.data.message }]);
+      }
+    }).catch(() => {});
+  }, []);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);

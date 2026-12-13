@@ -24,5 +24,8 @@ app.use('/api/onepager', onepagerRoutes);
 const reminderRoutes = require('./routes/reminders');
 app.use('/api/reminders', reminderRoutes);
 
+const checkinRoutes = require('./routes/checkin');
+app.use('/api/checkin', checkinRoutes);
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
