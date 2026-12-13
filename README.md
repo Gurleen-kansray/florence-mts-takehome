@@ -87,6 +87,8 @@ Every message goes through Gemini (`gemini-3.5-flash-lite`) with a structured-ex
 ### 4. Corrections that preserve history (hard part — one-pager)
 "That was actually a fall, not a seizure" doesn't edit the old entry in place — it creates a new entry linked via `correctedFrom`, and marks the old one `supersededBy` the new one. The one-pager only reads entries where `supersededBy` is null, so corrections always show the current truth, but the full history (what was originally logged, and what it was corrected to) stays in the database for audit/trust purposes.
 
+**Concurrency hardening:** the old entry is claimed with an atomic `findOneAndUpdate({ _id, supersededBy: null })` rather than a plain find-then-save. If two corrections ever targeted the same entry at once, only one can win the claim; the other sees no match and its draft correction is rolled back, instead of silently creating two conflicting corrections of the same original entry.
+
 Same pattern for medication dose changes (`changedFrom`/`active: false`).
 
 ### 5. Reminders that never double-fire (hard part — one-pager)
@@ -185,7 +187,7 @@ Research (re-reading the spec closely to pick the lowest-risk-highest-depth comb
 
 ## Failure modes (known, and what I'd do with more time)
 
-1. **Rapid-fire texts (5 in 10 seconds) aren't batched.** Each message is processed independently and synchronously. On real iMessage this risks race conditions (two corrections targeting the same entry) or losing context across the burst. Fix: a short debounce window per user that batches messages before sending to the LLM, plus a per-user write queue.
+1. **Rapid-fire texts (5 in 10 seconds) aren't batched.** Each message is still processed independently and synchronously, so Florence treats 5 rapid texts as 5 separate messages rather than one burst of context. The specific race where two corrections could both target the same entry is now fixed (see "Concurrency hardening" above — the claim is atomic, so only one wins). What's still unsolved is context loss across a burst and ordering of unrelated writes. Fix: a short debounce window per user that batches messages before sending to the LLM, plus a per-user write queue for ordering.
 
 2. **No photo/form support.** The build is text-only; "finding care"-style photo intake isn't implemented since it wasn't the chosen workflow. Fix: add an image upload endpoint + a vision-capable Gemini call for OCR, gated the same way medication changes are (never auto-fill a field it isn't confident about).
 

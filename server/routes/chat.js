@@ -95,19 +95,29 @@ Respond ONLY with JSON, no markdown, no backticks:
       if (item.category === 'NEEDS_CONFIRMATION' && item.targetId) {
         pendingConfirmations['default'] = { medicationId: item.targetId, medName: item.medName };
       } else if (item.category === 'CORRECTION' && item.targetId) {
-        const oldEntry = await LogEntry.findById(item.targetId);
-        if (oldEntry) {
+        const oldEntryCheck = await LogEntry.findById(item.targetId).lean();
+        if (oldEntryCheck && !oldEntryCheck.supersededBy) {
           const newEntry = new LogEntry({
             rawText: message,
-            type: item.type || oldEntry.type,
-            date: item.date ? new Date(item.date) : oldEntry.date,
-            durationMinutes: item.durationMinutes ?? oldEntry.durationMinutes,
-            notes: item.notes || oldEntry.notes,
-            correctedFrom: oldEntry._id
+            type: item.type || oldEntryCheck.type,
+            date: item.date ? new Date(item.date) : oldEntryCheck.date,
+            durationMinutes: item.durationMinutes ?? oldEntryCheck.durationMinutes,
+            notes: item.notes || oldEntryCheck.notes,
+            correctedFrom: oldEntryCheck._id
           });
           await newEntry.save();
-          oldEntry.supersededBy = newEntry._id;
-          await oldEntry.save();
+
+          // Atomically claim the old entry: only succeeds if it's still
+          // unsuperseded. If a concurrent correction already claimed it,
+          // this matches nothing, and we roll back the new entry we just
+          // made so we don't leave an orphaned duplicate correction.
+          const claimed = await LogEntry.findOneAndUpdate(
+            { _id: oldEntryCheck._id, supersededBy: null },
+            { supersededBy: newEntry._id }
+          );
+          if (!claimed) {
+            await LogEntry.findByIdAndDelete(newEntry._id);
+          }
         }
       } else if (item.category === 'NEW_LOG') {
         const entry = new LogEntry({
