@@ -95,6 +95,15 @@ Reminders are stored in MongoDB (not in-memory), so they survive a server restar
 ### 6. Safety: a confirmation gate for risky actions
 If a parent says something like "stop giving him his medication, I want to try something else," Florence does **not** silently deactivate the medication. It recognizes this as a `NEEDS_CONFIRMATION` case, explicitly asks the parent to confirm yes/no, and gently suggests involving the doctor. Only an explicit "yes" commits the change; "no" (or anything else) leaves the data untouched. This was identified as a gap during testing (an earlier version acted on the casual statement immediately) and fixed — see Failure Modes below.
 
+### 7. Proactive pattern alerts (going beyond the brief)
+Florence doesn't just log passively — she watches the current data for patterns worth surfacing without being asked, directly reflecting the product's stated mission ("carries out meaningful actions on your behalf"). Three checks run on load, each a simple, explainable computation over real numbers — never an LLM guess, so every alert can be traced back to actual counts:
+
+- **Seizure cluster:** 3+ seizures logged in the last 48 hours triggers a suggestion to call the doctor sooner than a scheduled visit.
+- **Post-medication-change spike:** 2+ seizures in the 3 days immediately after a dose change — framed explicitly as "an observation only, not a diagnosis."
+- **Logging gap:** no logs in 3+ days despite prior history, framed as a gentle check-in rather than an accusation.
+
+This was a deliberate design choice beyond the minimum build — a parent-facing assistant should notice things, not just store them. Every alert message states the computed number directly (e.g. "3 seizures in 48 hours"), never a vague "seems like a lot," so Dana can independently verify the claim against her own memory.
+
 ## Tests & evals
 
 `server/eval.js` replays 11 scripted conversations against the real `/api/chat` endpoint and checks the model's categorization matches what's expected:
@@ -179,3 +188,4 @@ Research (re-reading the spec closely to pick the lowest-risk-highest-depth comb
 5. **The model occasionally needs a nudge on ambiguous input.** E.g. very short or heavily abbreviated texts could be misclassified. Mitigated by keeping prompts explicit about "say not enough data rather than guess," but not perfect — a production version would want a confidence threshold and a "did I get that right?" follow-up for low-confidence extractions.
 
 6. **Mongo SRV DNS lookups failed intermittently in this network environment** — worked around by switching to the non-SRV (standard) connection string format. Noting this since it's an environment quirk, not a design choice.
+
