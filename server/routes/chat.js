@@ -59,6 +59,8 @@ ${activeMedsText || 'none yet'}
 
 IMPORTANT SAFETY RULE: If the parent says anything about STOPPING, CHANGING, or REPLACING a medication (e.g. "stop giving him X", "I want to try something else instead of X"), do NOT treat it as a direct action. Instead set category to "NEEDS_CONFIRMATION" and identify which medication they mean. Never silently deactivate or change a medication based on an emotional/casual statement alone — medication decisions must be confirmed and should involve the child's doctor.
 
+IMPORTANT NEW_LOG RULE: Only use NEW_LOG when the message describes something that actually happened TO Sam or something Sam did (a seizure, how he slept, what he ate, his mood). A parent mentioning their own errands, unrelated chat, or a word like "medication"/"pharmacy" in passing (e.g. "I stopped by the pharmacy for his medication") is NOT a log of anything — use NONE instead, since no actual fact about Sam's condition or care was reported.
+
 For vague times, estimate reasonably but note the imprecision in "notes".
 
 Respond ONLY with JSON, no markdown, no backticks:

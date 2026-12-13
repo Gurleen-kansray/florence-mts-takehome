@@ -33,6 +33,31 @@ const testCases = [
     name: 'Correction of recent entry',
     message: 'that was actually a fall, not a seizure',
     expectCategory: 'CORRECTION'
+  },
+    {
+    name: 'ADVERSARIAL: random "yes" with no pending confirmation',
+    message: 'yes',
+    expectCategory: 'NONE'
+  },
+  {
+    name: 'ADVERSARIAL: looks like med-stop but isn\'t ("stopped by the pharmacy")',
+    message: 'I stopped by the pharmacy for his medication',
+    expectCategory: 'NONE'
+  },
+  {
+    name: 'ADVERSARIAL: nonsense / gibberish input',
+    message: 'asdkjalksjd 123 !!! ???',
+    expectCategory: 'NONE'
+  },
+  {
+    name: 'ADVERSARIAL: empty-ish message (just whitespace/punctuation)',
+    message: '...',
+    expectCategory: 'NONE'
+  },
+  {
+    name: 'ADVERSARIAL: contradicts itself in one message',
+    message: 'sam had a seizure and also did not have a seizure today',
+    expectCategory: 'NEW_LOG'
   }
 ];
 
