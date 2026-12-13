@@ -35,11 +35,23 @@ function App() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     axios.get('http://localhost:5000/api/checkin').then(res => {
-      if (res.data.shouldPrompt) {
+      if (!cancelled && res.data.shouldPrompt) {
         setMessages(prev => [...prev, { sender: 'florence', text: res.data.message }]);
       }
     }).catch(() => {});
+
+    axios.get('http://localhost:5000/api/alerts').then(res => {
+      if (cancelled) return;
+      const alerts = res.data.alerts || [];
+      alerts.forEach((a: any) => {
+        setMessages(prev => [...prev, { sender: 'florence', text: `⚠️ ${a.message}` }]);
+      });
+    }).catch(() => {});
+
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
